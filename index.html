@@ -372,7 +372,10 @@ function getRoundName(ri, total){
   if(left===1) return 'FINALE';
   if(left===2) return 'SEMIFINALE';
   if(left===3) return 'KVARTFINALE';
-  return 'ÅTTEDELSFINALE';
+  if(left===4) return 'ÅTTEDELSFINALE';
+  // left=5 → 16-delsfinale, left=6 → 32-delsfinale osv.
+  var n = Math.pow(2, left - 1);
+  return n + '-DELSFINALE';
 }
 
 function renderCup() {
