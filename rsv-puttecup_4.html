@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>RSV Puttecup</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Archivo+Black&family=Libre+Franklin:wght@400;500;600;700&display=swap');
+:root {
+  --deep:#111f18; --card:#1e3528; --lime:#a8e063; --gold:#f5c518;
+  --silver:#c0c8c4; --red:#e05252; --text:#dff0e0; --muted:#7aaa8a;
+  --border:rgba(168,224,99,0.18); --r:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{font-family:'Libre Franklin',sans-serif;background:var(--deep);color:var(--text);min-height:100vh;
+  background-image:radial-gradient(ellipse at 20% 0%,rgba(28,58,43,0.8) 0%,transparent 60%),radial-gradient(ellipse at 80% 100%,rgba(28,58,43,0.5) 0%,transparent 50%);}
+header{background:linear-gradient(160deg,#1c3a2b 0%,#0f2419 100%);border-bottom:2px solid var(--lime);
+  padding:18px 20px 14px;text-align:center;position:sticky;top:0;z-index:200;}
+.header-title{font-family:'Archivo Black',sans-serif;font-size:1.35rem;color:var(--lime);letter-spacing:1px;line-height:1.1;}
+.header-sub{font-size:0.7rem;color:var(--muted);letter-spacing:3px;text-transform:uppercase;margin-top:3px;}
+.tabs{display:flex;background:var(--deep);border-bottom:2px solid var(--card);position:sticky;top:71px;z-index:199;}
+.tab{flex:1;padding:11px 4px;border:none;background:none;font-family:'Libre Franklin',sans-serif;
+  font-size:0.72rem;font-weight:700;letter-spacing:0.5px;color:var(--muted);cursor:pointer;
+  border-bottom:3px solid transparent;transition:all .2s;}
+.tab.active{color:var(--lime);border-bottom-color:var(--lime);}
+.view{display:none;padding:14px;}.view.active{display:block;}
+.card{background:var(--card);border-radius:var(--r);padding:15px;margin-bottom:12px;border:1px solid var(--border);}
+.card-title{font-family:'Archivo Black',sans-serif;font-size:0.9rem;letter-spacing:2px;color:var(--lime);text-transform:uppercase;margin-bottom:12px;}
+label{font-size:0.75rem;color:var(--muted);display:block;margin-bottom:4px;}
+input[type=text],input[type=number]{width:100%;padding:11px 13px;background:rgba(255,255,255,0.06);
+  border:1.5px solid rgba(168,224,99,0.25);border-radius:9px;color:var(--text);font-size:0.95rem;
+  font-family:'Libre Franklin',sans-serif;outline:none;margin-bottom:10px;-webkit-appearance:none;}
+input:focus{border-color:var(--lime);}
+.btn{display:block;width:100%;padding:13px;border:none;border-radius:10px;font-family:'Archivo Black',sans-serif;
+  font-size:1rem;letter-spacing:1.5px;cursor:pointer;transition:all .15s;margin-bottom:8px;}
+.btn:active{transform:scale(0.97);}
+.btn-primary{background:var(--lime);color:var(--deep);}
+.btn-ghost{background:rgba(255,255,255,0.07);color:var(--text);}
+.btn-danger{background:var(--red);color:#fff;}
+.player-item{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;
+  background:rgba(255,255,255,0.05);border-radius:8px;margin-bottom:6px;}
+.player-item .pname{font-weight:600;font-size:0.95rem;}
+.rm-btn{background:none;border:none;color:var(--red);font-size:1.1rem;cursor:pointer;padding:4px 8px;}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+
+/* ── KAST-REGISTRERING (treff/bom per kast) ── */
+.throw-player{background:rgba(255,255,255,0.04);border-radius:10px;padding:12px;margin-bottom:10px;border:1px solid transparent;transition:border-color .2s;}
+.throw-player.complete{border-color:rgba(168,224,99,0.35);}
+.throw-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.throw-name{font-weight:700;font-size:0.95rem;}
+.throw-tally{font-family:'Archivo Black',sans-serif;font-size:1rem;color:var(--gold);}
+.throw-tally span{color:var(--lime);}
+.throw-btns{display:flex;gap:6px;}
+.t-btn{flex:1;padding:12px 6px;border:none;border-radius:9px;font-family:'Archivo Black',sans-serif;
+  font-size:0.85rem;letter-spacing:1px;cursor:pointer;transition:all .15s;}
+.t-btn:active{transform:scale(0.95);}
+.t-hit{background:rgba(168,224,99,0.15);color:var(--lime);border:1.5px solid rgba(168,224,99,0.3);}
+.t-miss{background:rgba(224,82,82,0.15);color:var(--red);border:1.5px solid rgba(224,82,82,0.3);}
+.t-hit:disabled,.t-miss:disabled{opacity:0.3;cursor:not-allowed;}
+.throw-log{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;min-height:14px;}
+.throw-dot{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.75rem;}
+.dot-hit{background:rgba(168,224,99,0.25);color:var(--lime);}
+.dot-miss{background:rgba(224,82,82,0.2);color:var(--red);}
+.t-undo{background:none;border:none;color:var(--muted);font-size:0.8rem;cursor:pointer;padding:2px 6px;margin-top:4px;}
+
+/* ── LEADERBOARD ── */
+.lb-row{display:flex;align-items:center;padding:11px 14px;border-radius:10px;margin-bottom:7px;
+  background:rgba(255,255,255,0.05);border:2px solid transparent;}
+.lb-row.p1{background:rgba(245,197,24,0.12);border-color:var(--gold);}
+.lb-row.p2{background:rgba(192,200,196,0.1);border-color:var(--silver);}
+.lb-row.p3{background:rgba(205,127,50,0.1);border-color:#cd7f32;}
+.lb-row.qualified{border-color:rgba(168,224,99,0.4);}
+.rank{font-family:'Archivo Black',sans-serif;font-size:1.3rem;width:28px;color:var(--muted);}
+.lb-name{flex:1;font-weight:600;padding:0 10px;}
+.lb-score{font-family:'Archivo Black',sans-serif;font-size:1.9rem;color:var(--lime);min-width:36px;text-align:right;}
+.lb-meta{font-size:0.68rem;color:var(--muted);text-align:right;}
+.q-badge{font-size:0.62rem;font-weight:700;background:var(--lime);color:var(--deep);
+  padding:2px 6px;border-radius:4px;margin-left:6px;vertical-align:middle;letter-spacing:1px;}
+
+/* ── CUP ── */
+.round-title{font-family:'Archivo Black',sans-serif;font-size:1rem;letter-spacing:2px;
+  color:var(--gold);text-align:center;margin:16px 0 10px;text-transform:uppercase;}
+.match-card{background:var(--card);border-radius:var(--r);padding:14px;margin-bottom:10px;border:1px solid var(--border);}
+.match-card.active-match{border-color:var(--lime);}
+.match-card.done-match{border-color:rgba(168,224,99,0.3);opacity:0.75;}
+.match-label{font-size:0.68rem;font-weight:700;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:10px;}
+.match-player-block{background:rgba(255,255,255,0.04);border-radius:9px;padding:10px 12px;margin-bottom:6px;border:2px solid transparent;transition:all .2s;}
+.match-player-block.winner{background:rgba(168,224,99,0.1);border-color:var(--lime);}
+.match-player-block.loser{opacity:0.4;}
+.mp-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;}
+.mp-name{font-weight:700;}
+.mp-tally{font-family:'Archivo Black',sans-serif;font-size:1.1rem;color:var(--gold);}
+.mp-tally span{color:var(--lime);}
+.mp-throw-btns{display:flex;gap:6px;}
+
+/* ── SUDDEN DEATH ── */
+.sd-badge{text-align:center;font-size:0.72rem;font-weight:700;color:var(--red);
+  letter-spacing:2px;margin:8px 0 6px;text-transform:uppercase;}
+.sd-round{background:rgba(224,82,82,0.07);border-radius:8px;padding:10px;margin-bottom:6px;border:1px solid rgba(224,82,82,0.2);}
+.sd-round-label{font-size:0.65rem;color:var(--muted);letter-spacing:1px;margin-bottom:6px;text-transform:uppercase;}
+.sd-player-row{display:flex;align-items:center;margin-bottom:5px;}
+.sd-player-row:last-child{margin-bottom:0;}
+.sd-pname{flex:1;font-size:0.9rem;font-weight:600;}
+.sd-btns{display:flex;gap:5px;}
+.sd-btn{width:38px;height:34px;border:none;border-radius:7px;font-size:0.9rem;cursor:pointer;font-weight:bold;transition:all .15s;}
+.sd-btn:active{transform:scale(0.92);}
+.sd-hit{background:rgba(168,224,99,0.15);color:var(--lime);border:1.5px solid rgba(168,224,99,0.3);}
+.sd-miss{background:rgba(224,82,82,0.15);color:var(--red);border:1.5px solid rgba(224,82,82,0.3);}
+.sd-hit.chosen{background:var(--lime);color:var(--deep);border-color:var(--lime);}
+.sd-miss.chosen{background:var(--red);color:#fff;border-color:var(--red);}
+
+/* ── WINNER ── */
+.winner-screen{text-align:center;padding:30px 20px;}
+.winner-trophy{font-size:5rem;display:inline-block;animation:bounce 1s infinite alternate;}
+@keyframes bounce{from{transform:translateY(0);}to{transform:translateY(-12px);}}
+.winner-name{font-family:'Archivo Black',sans-serif;font-size:2rem;color:var(--gold);margin:12px 0 6px;}
+.winner-sub{color:var(--muted);font-size:0.85rem;}
+
+.empty{text-align:center;padding:32px 16px;color:var(--muted);font-size:0.88rem;}
+.empty .ico{font-size:2.8rem;margin-bottom:8px;}
+.info-row{display:flex;justify-content:space-between;padding:8px 0;font-size:0.85rem;border-bottom:1px solid rgba(255,255,255,0.06);}
+.info-row:last-child{border-bottom:none;}
+.info-label{color:var(--muted);}
+.info-val{font-weight:700;color:var(--lime);}
+.section-hdr{font-family:'Archivo Black',sans-serif;font-size:0.72rem;letter-spacing:2.5px;color:var(--muted);text-transform:uppercase;margin:14px 0 8px;}
+.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);background:var(--lime);color:var(--deep);
+  padding:10px 22px;border-radius:999px;font-weight:700;font-size:0.85rem;
+  opacity:0;transition:opacity .3s;pointer-events:none;z-index:999;white-space:nowrap;}
+.toast.show{opacity:1;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-title">🥏 RSV Puttecup</div>
+  <div class="header-sub">Rødbergvegen &amp; Skulbakken Velforening</div>
+</header>
+<div class="tabs">
+  <button class="tab active" id="t-setup" onclick="goTab('setup')">⚙️ Oppsett</button>
+  <button class="tab"        id="t-main"  onclick="goTab('main')">🎯 Runde</button>
+  <button class="tab"        id="t-cup"   onclick="goTab('cup')">🏆 Cup</button>
+</div>
+
+<!-- OPPSETT -->
+<div id="v-setup" class="view active">
+  <div class="card">
+    <div class="card-title">👥 Legg til deltaker</div>
+    <label>Navn</label>
+    <input type="text" id="inp-name" placeholder="F.eks. Kari Nordmann" maxlength="28">
+    <button class="btn btn-primary" id="btn-add-player">LEGG TIL</button>
+  </div>
+  <div class="card">
+    <div class="card-title">📋 Deltakerliste</div>
+    <div id="player-list"><div class="empty"><div class="ico">🥏</div>Ingen deltakere ennå</div></div>
+  </div>
+  <div class="card">
+    <div class="card-title">⚙️ Innstillinger</div>
+    <div class="two-col">
+      <div>
+        <label>Kast i hovedrunden</label>
+        <input type="number" id="cfg-main-throws" value="10" min="1" max="999">
+      </div>
+      <div>
+        <label>Kast per cup-runde</label>
+        <input type="number" id="cfg-cup-throws" value="10" min="1" max="999">
+      </div>
+    </div>
+  </div>
+  <button class="btn btn-primary" id="btn-start-main">🚀 START KONKURRANSEN</button>
+  <button class="btn btn-ghost"   id="btn-reset">🗑️ Nullstill alt</button>
+</div>
+
+<!-- HOVEDRUNDE -->
+<div id="v-main" class="view">
+  <div class="card" id="main-cfg-card">
+    <div class="info-row"><span class="info-label">Kast per spiller</span><span class="info-val" id="disp-throws">10</span></div>
+    <div class="info-row"><span class="info-label">Deltakere</span><span class="info-val" id="disp-players">0</span></div>
+  </div>
+  <div class="section-hdr">Registrer kast</div>
+  <div id="main-score-list"></div>
+  <button class="btn btn-primary" id="btn-to-cup" style="display:none;margin-top:8px">🏆 AVSLUTT OG SETT OPP CUP</button>
+</div>
+
+<!-- CUP -->
+<div id="v-cup" class="view">
+  <div id="cup-content"><div class="empty"><div class="ico">🏆</div>Fullfør hovedrunden først</div></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ══ STATE ══════════════════════════════════
+var S = {
+  players: [],
+  cfgMainThrows: 10,
+  cfgCupThrows: 10,
+  phase: 'setup',
+  // mainScores[name] = { throws: [{hit:bool},...] }
+  mainScores: {},
+  cup: { qualifiedN: 0, bracket: [] }
+};
+
+function save() { try { localStorage.setItem('rsv_puttecup_v3', JSON.stringify(S)); } catch(e){} }
+function load() { try { var d = localStorage.getItem('rsv_puttecup_v3'); if(d) S = JSON.parse(d); } catch(e){} }
+load();
+
+// ══ HELPERS ════════════════════════════════
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function toast(msg){ var t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(function(){ t.classList.remove('show'); },2400); }
+function hits(name){ var sc=S.mainScores[name]; if(!sc) return 0; return sc.throws.filter(function(t){ return t.hit; }).length; }
+function totalThrows(name){ var sc=S.mainScores[name]; if(!sc) return 0; return sc.throws.length; }
+function cupHits(m, num){ var arr = m['throws'+num]; if(!arr) return 0; return arr.filter(function(t){ return t.hit; }).length; }
+function cupTotal(m, num){ var arr = m['throws'+num]; if(!arr) return 0; return arr.length; }
+
+// ══ NAV ════════════════════════════════════
+function goTab(id) {
+  ['setup','main','cup'].forEach(function(t){
+    document.getElementById('v-'+t).classList.toggle('active', t===id);
+    document.getElementById('t-'+t).classList.toggle('active', t===id);
+  });
+  if(id==='main') renderMain();
+  if(id==='cup')  renderCup();
+}
+
+// ══ SETUP ══════════════════════════════════
+document.getElementById('btn-add-player').addEventListener('click', addPlayer);
+document.getElementById('inp-name').addEventListener('keydown', function(e){ if(e.key==='Enter') addPlayer(); });
+document.getElementById('btn-start-main').addEventListener('click', startMain);
+document.getElementById('btn-reset').addEventListener('click', hardReset);
+document.getElementById('btn-to-cup').addEventListener('click', finishMain);
+
+function addPlayer() {
+  var inp = document.getElementById('inp-name');
+  var name = inp.value.trim();
+  if(!name) return;
+  if(S.players.find(function(p){ return p.name===name; })){ toast('Finnes allerede!'); return; }
+  S.players.push({name: name});
+  S.mainScores[name] = { throws: [] };
+  inp.value = '';
+  save(); renderPlayerList();
+  toast(name + ' lagt til 👋');
+}
+
+function removePlayer(name) {
+  S.players = S.players.filter(function(p){ return p.name!==name; });
+  delete S.mainScores[name];
+  save(); renderPlayerList();
+}
+
+function renderPlayerList() {
+  var el = document.getElementById('player-list');
+  if(!S.players.length) { el.innerHTML='<div class="empty"><div class="ico">🥏</div>Ingen deltakere ennå</div>'; return; }
+  el.innerHTML = S.players.map(function(p){
+    return '<div class="player-item"><span class="pname">🧑 '+esc(p.name)+'</span>'
+      +'<button class="rm-btn" data-rm="'+esc(p.name)+'">✕</button></div>';
+  }).join('');
+  el.querySelectorAll('[data-rm]').forEach(function(btn){
+    btn.addEventListener('click', function(){ removePlayer(this.getAttribute('data-rm')); });
+  });
+}
+
+function startMain() {
+  if(S.players.length < 2){ toast('Legg til minst 2 deltakere!'); return; }
+  var mt = parseInt(document.getElementById('cfg-main-throws').value);
+  var ct = parseInt(document.getElementById('cfg-cup-throws').value);
+  if(!mt || mt < 1) { toast('Ugyldig antall kast!'); return; }
+  if(!ct || ct < 1) { toast('Ugyldig antall cup-kast!'); return; }
+  S.cfgMainThrows = mt;
+  S.cfgCupThrows  = ct;
+  S.phase = 'main';
+  S.players.forEach(function(p){ S.mainScores[p.name] = { throws: [] }; });
+  save(); goTab('main');
+}
+
+// ══ MAIN ROUND ═════════════════════════════
+function renderMain() {
+  document.getElementById('disp-throws').textContent = S.cfgMainThrows;
+  document.getElementById('disp-players').textContent = S.players.length;
+  var allDone = S.players.every(function(p){ return totalThrows(p.name) >= S.cfgMainThrows; });
+  document.getElementById('btn-to-cup').style.display = allDone ? 'block' : 'none';
+
+  var el = document.getElementById('main-score-list');
+  el.innerHTML = S.players.map(function(p){
+    var sc = S.mainScores[p.name] || { throws: [] };
+    var done = sc.throws.length >= S.cfgMainThrows;
+    var h = sc.throws.filter(function(t){ return t.hit; }).length;
+    var total = sc.throws.length;
+    var remaining = S.cfgMainThrows - total;
+    var dotHtml = sc.throws.map(function(t){
+      return '<div class="throw-dot '+(t.hit?'dot-hit':'dot-miss')+'">'+(t.hit?'🎯':'✗')+'</div>';
+    }).join('');
+    return '<div class="throw-player '+(done?'complete':'')+'">'
+      +'<div class="throw-header">'
+      +'<span class="throw-name">🧑 '+esc(p.name)+'</span>'
+      +'<span class="throw-tally"><span>'+h+'</span> treff / '+total+' kast</span>'
+      +'</div>'
+      +'<div class="throw-btns">'
+      +'<button class="t-btn t-hit" data-main-hit="'+esc(p.name)+'"'+(done?' disabled':'')+'>🎯 TREFF</button>'
+      +'<button class="t-btn t-miss" data-main-miss="'+esc(p.name)+'"'+(done?' disabled':'')+'>✗ BOM</button>'
+      +'</div>'
+      +'<div class="throw-log">'+dotHtml+'</div>'
+      +(total>0 ? '<button class="t-undo" data-main-undo="'+esc(p.name)+'">↩ Angre siste</button>' : '')
+      +(done ? '<div style="font-size:0.75rem;color:var(--lime);margin-top:6px;font-weight:600;">✅ Ferdig – '+h+' av '+S.cfgMainThrows+' treff</div>' : '<div style="font-size:0.72rem;color:var(--muted);margin-top:5px;">'+remaining+' kast igjen</div>')
+      +'</div>';
+  }).join('');
+
+  el.querySelectorAll('[data-main-hit]').forEach(function(btn){
+    btn.addEventListener('click', function(){ registerMainThrow(this.getAttribute('data-main-hit'), true); });
+  });
+  el.querySelectorAll('[data-main-miss]').forEach(function(btn){
+    btn.addEventListener('click', function(){ registerMainThrow(this.getAttribute('data-main-miss'), false); });
+  });
+  el.querySelectorAll('[data-main-undo]').forEach(function(btn){
+    btn.addEventListener('click', function(){ undoMainThrow(this.getAttribute('data-main-undo')); });
+  });
+}
+
+function registerMainThrow(name, hit) {
+  var sc = S.mainScores[name];
+  if(!sc) { sc = { throws: [] }; S.mainScores[name] = sc; }
+  if(sc.throws.length >= S.cfgMainThrows) return;
+  sc.throws.push({ hit: hit });
+  save(); renderMain();
+}
+
+function undoMainThrow(name) {
+  var sc = S.mainScores[name];
+  if(!sc || !sc.throws.length) return;
+  sc.throws.pop();
+  save(); renderMain();
+}
+
+function finishMain() {
+  var notDone = S.players.filter(function(p){ return totalThrows(p.name) < S.cfgMainThrows; });
+  if(notDone.length){ toast('Ikke alle har fullført!'); return; }
+  buildBracket();
+  S.phase = 'cup';
+  save(); goTab('cup');
+}
+
+// ══ BRACKET ════════════════════════════════
+function buildBracket() {
+  var sorted = S.players.slice().sort(function(a,b){ return hits(b.name)-hits(a.name); });
+  var n = 1;
+  while(n*2 <= sorted.length) n*=2;
+  var qualified = sorted.slice(0, n);
+  S.cup.qualifiedN = n;
+  var firstRound = [];
+  for(var i=0; i<n/2; i++){
+    firstRound.push(newMatch(qualified[i].name, qualified[n-1-i].name));
+  }
+  S.cup.bracket = [firstRound];
+  var r = firstRound.length;
+  while(r > 1){
+    r = Math.ceil(r/2);
+    var round = [];
+    for(var j=0; j<r; j++) round.push(newMatch(null,null));
+    S.cup.bracket.push(round);
+  }
+}
+function newMatch(p1,p2){
+  return { p1:p1, p2:p2, throws1:[], throws2:[], sdRounds:[], sdMode:false, winner:null, done:false };
+}
+
+// ══ CUP RENDER ═════════════════════════════
+function getRoundName(ri, total){
+  var left = total - ri;
+  if(left===1) return 'FINALE';
+  if(left===2) return 'SEMIFINALE';
+  if(left===3) return 'KVARTFINALE';
+  return 'ÅTTEDELSFINALE';
+}
+
+function renderCup() {
+  var el = document.getElementById('cup-content');
+  if(S.phase==='setup'||S.phase==='main'){
+    el.innerHTML='<div class="empty"><div class="ico">🏆</div>Fullfør hovedrunden først</div>'; return;
+  }
+  var lastRound = S.cup.bracket[S.cup.bracket.length-1];
+  if(lastRound.length===1 && lastRound[0].done){ renderFinal(el, lastRound[0].winner); return; }
+
+  var html = renderCupLeaderboard();
+  S.cup.bracket.forEach(function(round, ri){
+    html += '<div class="round-title">— '+getRoundName(ri, S.cup.bracket.length)+' —</div>';
+    round.forEach(function(m, mi){
+      if(!m.p1 && !m.p2) return;
+      html += renderMatch(m, ri, mi);
+    });
+  });
+  el.innerHTML = html;
+}
+
+function renderMatch(m, ri, mi){
+  if(!m.p1||!m.p2) return '';
+  var done = m.done;
+  var h1=cupHits(m,1), t1=cupTotal(m,1);
+  var h2=cupHits(m,2), t2=cupTotal(m,2);
+  var maxThrows = S.cfgCupThrows;
+
+  var html = '<div class="match-card '+(done?'done-match':'active-match')+'">'
+    + '<div class="match-label">Kamp '+(mi+1)+' · '+maxThrows+' kast</div>';
+
+  // Player 1
+  var cls1 = done?(m.winner===m.p1?'winner':'loser'):'';
+  html += renderMatchPlayer(m.p1, m.throws1||[], h1, t1, maxThrows, done, cls1, ri, mi, 1, m.winner);
+
+  // Player 2
+  var cls2 = done?(m.winner===m.p2?'winner':'loser'):'';
+  html += renderMatchPlayer(m.p2, m.throws2||[], h2, t2, maxThrows, done, cls2, ri, mi, 2, m.winner);
+
+  // Sudden death
+  if(m.sdMode && !done){
+    html += '<div class="sd-badge">⚡ SUDDEN DEATH</div>';
+    m.sdRounds.forEach(function(sd, sdi){
+      html += renderSdRound(m, ri, mi, sdi, sd, false);
+    });
+    var last = m.sdRounds[m.sdRounds.length-1];
+    var lastPending = last && (last.hit1===null || last.hit2===null);
+    if(!lastPending){
+      html += renderSdRound(m, ri, mi, m.sdRounds.length, {hit1:null,hit2:null}, true);
+    }
+  }
+
+  // Action
+  if(!done && !m.sdMode && t1>=maxThrows && t2>=maxThrows){
+    if(h1===h2){
+      html += '<button class="btn btn-danger" style="margin-top:8px" data-cup-action="startsd" data-ri="'+ri+'" data-mi="'+mi+'">⚡ UAVGJORT – START SUDDEN DEATH</button>';
+    } else {
+      html += '<button class="btn btn-primary" style="margin-top:8px" data-cup-action="resolve" data-ri="'+ri+'" data-mi="'+mi+'">✅ BEKREFT VINNER</button>';
+    }
+  }
+
+  html += '</div>';
+  return html;
+}
+
+function renderMatchPlayer(name, throwArr, h, t, max, done, cls, ri, mi, num, winner){
+  var dots = throwArr.map(function(th){
+    return '<div class="throw-dot '+(th.hit?'dot-hit':'dot-miss')+'">'+(th.hit?'🎯':'✗')+'</div>';
+  }).join('');
+  var remaining = max - t;
+  return '<div class="match-player-block '+cls+'">'
+    +'<div class="mp-header">'
+    +'<span class="mp-name">'+(done&&winner===name?'✅ ':'')+esc(name)+'</span>'
+    +'<span class="mp-tally"><span>'+h+'</span> / '+t+'</span>'
+    +'</div>'
+    +(done ? '' :
+      '<div class="mp-throw-btns">'
+      +'<button class="t-btn t-hit" data-cup-action="hit'+num+'" data-ri="'+ri+'" data-mi="'+mi+'"'+(t>=max?' disabled':'')+'>🎯 TREFF</button>'
+      +'<button class="t-btn t-miss" data-cup-action="miss'+num+'" data-ri="'+ri+'" data-mi="'+mi+'"'+(t>=max?' disabled':'')+'>✗ BOM</button>'
+      +'</div>'
+    )
+    +'<div class="throw-log">'+dots+'</div>'
+    +((!done && t>0) ? '<button class="t-undo" data-cup-action="undo'+num+'" data-ri="'+ri+'" data-mi="'+mi+'">↩ Angre</button>' : '')
+    +((!done && t<max) ? '<div style="font-size:0.72rem;color:var(--muted);margin-top:4px;">'+remaining+' kast igjen</div>' : '')
+    +'</div>';
+}
+
+function renderSdRound(m, ri, mi, sdi, sd, isNew){
+  var h1set = sd.hit1!==null, h2set = sd.hit2!==null;
+  var html = '<div class="sd-round"><div class="sd-round-label">Sudden death – kast '+(sdi+1)+'</div>';
+  // p1
+  html += '<div class="sd-player-row">'
+    +'<span class="sd-pname">'+esc(m.p1)+'</span>'
+    +'<div class="sd-btns">'
+    +'<button class="sd-btn sd-hit'+(sd.hit1===true?' chosen':'')+'" data-cup-action="sd-hit1" data-ri="'+ri+'" data-mi="'+mi+'" data-sdi="'+sdi+'"'+(h1set?' disabled':'')+'>🎯</button>'
+    +'<button class="sd-btn sd-miss'+(sd.hit1===false?' chosen':'')+'" data-cup-action="sd-miss1" data-ri="'+ri+'" data-mi="'+mi+'" data-sdi="'+sdi+'"'+(h1set?' disabled':'')+'>✗</button>'
+    +'</div></div>';
+  // p2
+  html += '<div class="sd-player-row">'
+    +'<span class="sd-pname">'+esc(m.p2)+'</span>'
+    +'<div class="sd-btns">'
+    +'<button class="sd-btn sd-hit'+(sd.hit2===true?' chosen':'')+'" data-cup-action="sd-hit2" data-ri="'+ri+'" data-mi="'+mi+'" data-sdi="'+sdi+'"'+(h2set?' disabled':'')+'>🎯</button>'
+    +'<button class="sd-btn sd-miss'+(sd.hit2===false?' chosen':'')+'" data-cup-action="sd-miss2" data-ri="'+ri+'" data-mi="'+mi+'" data-sdi="'+sdi+'"'+(h2set?' disabled':'')+'>✗</button>'
+    +'</div></div>';
+  html += '</div>';
+  return html;
+}
+
+function renderCupLeaderboard(){
+  var sorted = S.players.slice().sort(function(a,b){ return hits(b.name)-hits(a.name); });
+  var n = S.cup.qualifiedN;
+  var medals=['🥇','🥈','🥉'];
+  var html='<div class="card"><div class="card-title">📊 Hovedrunde – rangering</div>';
+  sorted.forEach(function(p,i){
+    var q2=i<n;
+    var cls=i===0?'p1':i===1?'p2':i===2?'p3':q2?'qualified':'';
+    var h=hits(p.name);
+    html+='<div class="lb-row '+cls+'">'
+      +'<span class="rank">'+(medals[i]||(i+1))+'</span>'
+      +'<span class="lb-name">'+esc(p.name)+(q2?'<span class="q-badge">CUP</span>':'')+'</span>'
+      +'<div><div class="lb-score">'+h+'</div>'
+      +'<div class="lb-meta">av '+S.cfgMainThrows+'</div></div></div>';
+  });
+  html+='</div>';
+  return html;
+}
+
+// ══ CUP LOGIC ══════════════════════════════
+function registerCupThrow(ri, mi, num, hit){
+  var m = S.cup.bracket[ri][mi];
+  if(m.done) return;
+  var key = 'throws'+num;
+  if(!m[key]) m[key]=[];
+  if(m[key].length >= S.cfgCupThrows) return;
+  m[key].push({hit:hit});
+  save(); renderCup();
+}
+function undoCupThrow(ri, mi, num){
+  var m = S.cup.bracket[ri][mi];
+  var key = 'throws'+num;
+  if(!m[key]||!m[key].length) return;
+  m[key].pop();
+  save(); renderCup();
+}
+function startSD(ri, mi){
+  var m = S.cup.bracket[ri][mi];
+  m.sdMode = true;
+  m.sdRounds = [{hit1:null,hit2:null}];
+  save(); renderCup();
+}
+function setSd(ri, mi, sdi, num, val){
+  var m = S.cup.bracket[ri][mi];
+  while(m.sdRounds.length<=sdi) m.sdRounds.push({hit1:null,hit2:null});
+  var key = 'hit'+num;
+  m.sdRounds[sdi][key] = val;
+  var sd = m.sdRounds[sdi];
+  if(sd.hit1!==null && sd.hit2!==null){
+    if(sd.hit1 && !sd.hit2){ m.winner=m.p1; m.done=true; }
+    else if(sd.hit2 && !sd.hit1){ m.winner=m.p2; m.done=true; }
+    else { m.sdRounds.push({hit1:null,hit2:null}); }
+    if(m.done) advanceBracket(ri,mi);
+  }
+  save(); renderCup();
+}
+function resolveMatch(ri, mi){
+  var m = S.cup.bracket[ri][mi];
+  var h1=cupHits(m,1), h2=cupHits(m,2);
+  if(h1===h2){ toast('Uavgjort – bruk sudden death!'); return; }
+  m.winner = h1>h2 ? m.p1 : m.p2;
+  m.done = true;
+  advanceBracket(ri,mi);
+  save(); renderCup();
+  toast(m.winner+' går videre! 🎉');
+}
+function advanceBracket(ri, mi){
+  var nextRi = ri+1;
+  if(nextRi >= S.cup.bracket.length) return;
+  var nextMi = Math.floor(mi/2);
+  var slot = mi%2===0 ? 'p1':'p2';
+  S.cup.bracket[nextRi][nextMi][slot] = S.cup.bracket[ri][mi].winner;
+}
+function renderFinal(el, winner){
+  el.innerHTML = '<div class="winner-screen">'
+    +'<div class="winner-trophy">🏆</div>'
+    +'<div class="winner-name">'+esc(winner)+'</div>'
+    +'<div class="winner-sub">VINNER AV RSV PUTTECUP 2025!</div>'
+    +'<div style="margin-top:8px;font-size:0.8rem;color:var(--muted)">Rødbergvegen &amp; Skulbakken Velforening</div>'
+    +'</div>'
+    + renderCupLeaderboard()
+    +'<button class="btn btn-ghost" id="btn-final-reset" style="margin-top:8px">🔄 Ny konkurranse</button>';
+  document.getElementById('btn-final-reset').addEventListener('click', hardReset);
+}
+
+// ══ UTILS ══════════════════════════════════
+function hardReset(){
+  if(!confirm('Nullstille alt?')) return;
+  localStorage.removeItem('rsv_puttecup_v3');
+  S={players:[],cfgMainThrows:10,cfgCupThrows:10,phase:'setup',mainScores:{},cup:{qualifiedN:0,bracket:[]}};
+  save(); renderPlayerList(); goTab('setup');
+  toast('Alt nullstilt');
+}
+
+// ══ INIT ═══════════════════════════════════
+// Cup click listener – settes opp én gang
+document.getElementById('cup-content').addEventListener('click', function(e){
+  var btn = e.target.closest('[data-cup-action]');
+  if(!btn) return;
+  var action = btn.getAttribute('data-cup-action');
+  var ri = parseInt(btn.getAttribute('data-ri'));
+  var mi = parseInt(btn.getAttribute('data-mi'));
+  if(action==='hit1')     registerCupThrow(ri,mi,1,true);
+  else if(action==='miss1')    registerCupThrow(ri,mi,1,false);
+  else if(action==='hit2')     registerCupThrow(ri,mi,2,true);
+  else if(action==='miss2')    registerCupThrow(ri,mi,2,false);
+  else if(action==='undo1')    undoCupThrow(ri,mi,1);
+  else if(action==='undo2')    undoCupThrow(ri,mi,2);
+  else if(action==='resolve')  resolveMatch(ri,mi);
+  else if(action==='startsd')  startSD(ri,mi);
+  else if(action==='sd-hit1')  setSd(ri,mi,parseInt(btn.getAttribute('data-sdi')),1,true);
+  else if(action==='sd-miss1') setSd(ri,mi,parseInt(btn.getAttribute('data-sdi')),1,false);
+  else if(action==='sd-hit2')  setSd(ri,mi,parseInt(btn.getAttribute('data-sdi')),2,true);
+  else if(action==='sd-miss2') setSd(ri,mi,parseInt(btn.getAttribute('data-sdi')),2,false);
+});
+renderPlayerList();
+if(S.phase==='main') goTab('main');
+else if(S.phase==='cup'||S.phase==='done') goTab('cup');
+</script>
+</body>
+</html>
