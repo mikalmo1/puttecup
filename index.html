@@ -270,6 +270,8 @@ function startMain() {
   S.cfgMainThrows = mt;
   S.cfgCupThrows  = ct;
   S.phase = 'main';
+  // Tilfeldig startrekkefølge (Fisher-Yates shuffle)
+  for(var i=S.players.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var tmp=S.players[i];S.players[i]=S.players[j];S.players[j]=tmp;}
   S.players.forEach(function(p){ S.mainScores[p.name] = { throws: [] }; });
   save(); goTab('main');
 }
